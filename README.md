@@ -2,9 +2,9 @@
 
 **For trial feasibility teams and OMOP analysts deciding which research sites to open.** Compare activation costs with the number of candidate records site teams could review in 90 days. Then test whether a missing survey mapping would change your shortlist.
 
-[**Download the interactive demo**](https://github.com/p-talapova/OMOP-Trial-Frontier/raw/refs/heads/main/demo/TrialFrontier.html) · [Read the methods](docs/methods.md) · [Inspect the results](demo/) · [Run the code](#run-it-locally)
+[**Open the interactive demo**](https://omop-trial-frontier.timelyplatypus17.chatgpt.site) · [Download offline ZIP](https://github.com/p-talapova/OMOP-Trial-Frontier/raw/refs/heads/main/downloads/TrialFrontier.zip) · [Read the methods](docs/methods.md) · [Inspect the results](demo/) · [Run the code](#run-it-locally)
 
-Save the HTML file and open it in a modern browser. It works offline, with no installation, account or patient data.
+The demo runs in your browser with synthetic data. No account or installation is required. To use it offline, extract the ZIP and open `TrialFrontier.html` in your browser.
 
 ## Three sites show zero candidates. Would you rule them out?
 
@@ -19,7 +19,7 @@ Map only the first version and the last three sites have **zero computable candi
 
 The same 2,980 synthetic people, clinical criteria, staff capacity, €110,000 budget and three-site limit produce two entirely different shortlists. The second plan covers **38 more records for €1,000 more**. Only the survey dictionary changed.
 
-[![The interactive report shows sites D, E and G at €110,000, a 343-record review ceiling and 23 efficient plans including the selected one.](docs/preview.png)](https://github.com/p-talapova/OMOP-Trial-Frontier/raw/refs/heads/main/demo/TrialFrontier.html)
+[![The interactive report shows sites D, E and G at €110,000, a 343-record review ceiling and 23 efficient plans including the selected one.](docs/preview.png)](https://omop-trial-frontier.timelyplatypus17.chatgpt.site)
 
 ## Try three decisions
 
@@ -66,7 +66,7 @@ node tests/report.cjs
 
 Use the original inputs for these regression checks. The optional report test uses Node.js 18+ and no npm packages. Python checks the SQL boundaries, response states, input validation, site caps, ties and reproducibility. The JavaScript test compares 144 combinations of mapping coverage, budget and site limit against an independent dominance calculation.
 
-The [prebuilt demo](demo/) uses seed 17. Regenerate it with `python trial.py --out demo`. The HTML builder embeds the [layout](report.html), [styles](report.css), [interaction logic](report.js) and aggregate data in one file.
+The [prebuilt demo](demo/) uses seed 17. Regenerate it with `python trial.py --out demo`. Update the offline download with `python -m zipfile -c downloads/TrialFrontier.zip demo/TrialFrontier.html` after rebuilding the demo. The HTML builder embeds the [layout](report.html), [styles](report.css), [interaction logic](report.js) and aggregate data in one file.
 
 ## Scope and evidence
 
