@@ -1,0 +1,152 @@
+/* One self-contained report. No fonts, scripts or images are fetched. */
+:root {
+  --ink: #102e38;
+  --muted: #4b6570;
+  --teal: #007565;
+  --deep: #0c3540;
+  --edge: #d5e1df;
+  --paper: #f3f6f5;
+  --mint: #b8f4d9;
+  --peach: #ffc07a;
+}
+* {box-sizing: border-box}
+body {
+  margin: 0;
+  font: 15px/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+h1,h2,p {margin: 0}
+h1 {font: 500 clamp(36px,4.1vw,57px)/1.1 Georgia, serif; letter-spacing: -.038em; text-wrap: balance; margin: 6px 0 10px}
+h2 {font-size: 20px; line-height: 1.25; letter-spacing: -.026em}
+.wrap {width: min(1180px,92%); margin: auto}
+.row,.bar,nav,.brand,.metric,.legend,.legend span {display: flex; align-items: center}
+.row,.bar {justify-content: space-between; gap: 8px; flex-wrap: wrap}
+header {background: #092e38; color: white}
+.bar {min-height: 66px; padding: 12px 0}
+.brand {gap: 12px; font-size: 21px; font-weight: 650; letter-spacing: -.55px}
+nav {gap: 24px; font-size: 14px}
+nav a {text-decoration: none; color: #e1efee}
+nav a:hover,.text:hover {text-decoration: underline; text-underline-offset: 4px}
+.badge,.eyebrow {font-size: 11px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase}
+.badge {padding: 5px 10px; border: 1px solid #508278; color: var(--mint); border-radius: 5px}
+.intro {padding: 29px 0 24px}
+.eyebrow {color: var(--teal)}
+.intro p {max-width: 805px; font-size: 17px; color: var(--muted)}
+.panel {padding: 22px 25px; border: 1px solid var(--edge); border-radius: 15px; background: white}
+.controls {display: grid; grid-template-columns: 1.25fr .8fr 1fr auto; gap: 35px; align-items: center; padding-block: 17px}
+.controls .row,label {font-size: 14px; font-weight: 600}
+output {font-weight: 700; color: var(--teal); font-size: 17px}
+input,button,select,summary {font: inherit; cursor: pointer; accent-color: var(--teal)}
+input[type=range] {display: block; width: 100%; height: 29px; margin: 5px 0 0}
+button,select {font-size: 14px; font-weight: 600; color: var(--ink); background: white; padding: 9px 14px; border: 1px solid #c4d5d3; border-radius: 8px}
+button:disabled {opacity: .55; cursor: default}
+button.plain:hover,select:hover {border-color: var(--teal)}
+.text {padding: 5px 0; border: none; color: var(--teal); background: transparent; font-size: 13px}
+:focus-visible {outline: 3px solid #d88336; outline-offset: 3px}
+.switch {display: flex; padding: 3px; margin-top: 5px; background: #ecf2f1; border-radius: 9px}
+.switch button {flex: 1; background: transparent; padding: 6px 2px; border: none; border-radius: 7px}
+.switch button[aria-pressed=true] {background: var(--teal); color: white}
+.workspace {display: grid; grid-template-columns: minmax(320px,1fr) minmax(0,1.96fr); gap: 17px; margin: 17px 0}
+.decision {color: white; background: var(--deep); border-color: var(--deep); display: flex; flex-direction: column; padding: 26px}
+.decision .eyebrow,.decision .text {color: var(--mint)}
+.metric {gap: 15px; margin: 8px 0}
+.metric strong {font: 500 clamp(54px,6vw,79px)/1.1 Georgia,serif; letter-spacing: -.05em; overflow-wrap: anywhere}
+.metric span {white-space: pre-line; line-height: 1.3; color: #c7e5e4; font-size: 16px}
+#chosen {font-size: 20px; font-weight: 600; overflow-wrap: anywhere}
+.spend {color: #deedee; padding: 11px 0 14px; border-bottom: 1px solid #40616a}
+.spend strong {font-size: 19px; color: white}
+#trade {color: #d5ebe9; margin: 14px 0 0; font-size: 14px}
+#cheaper {margin-bottom: 10px}
+.selector {padding-top: 8px}
+#plot .highlight {paint-order: stroke; stroke: white; stroke-width: 4px; stroke-linejoin: round}
+.selector {margin-top: auto; min-width: 0}
+.selector select {display: block; margin: 7px 0 0; width: 100%; font-size: 14px; font-weight: 500; padding: 10px}
+.small {font-size: 13px; color: var(--muted); margin-top: 5px}
+.chart {display: flex; flex-direction: column; min-width: 0; padding-block: 18px}
+#plot {display: block; width: 100%; height: auto; margin: auto 0; overflow: visible}
+#plot text {font-family: inherit; fill: #48636e; font-size: 12px}
+#plot .highlight {fill: #0a4c44; font-weight: 700}
+#plot circle[data-plan] {cursor: pointer}
+#plot circle[data-plan]:hover {stroke: #dda455; stroke-width: 4}
+.legend {gap: 10px 18px; color: var(--muted); font-size: 12px; flex-wrap: wrap}
+.legend span {gap: 7px}
+.legend span::before {content: ""; display: inline-block; height: 9px; width: 9px; background: #aabdc3; border-radius: 50%}
+.legend span:nth-child(2)::before {background: var(--teal)}
+.legend span:nth-child(3)::before {background: var(--peach); outline: 2px solid #653e17}
+.legend span:nth-child(4)::before {background: white; border: 2px solid #7c508d; width: 7px; height: 7px; border-radius: 1px; transform: rotate(45deg)}
+.compare {display: grid; grid-template-columns: 1.18fr 1.65fr 1fr; align-items: center; gap: 23px; background: #e0f2ec; border-color: #c3e4d7}
+.scenarios {display: grid; grid-template-columns: 1fr 1fr}
+.scenario,.difference {padding-left: 21px; border-left: 1px solid #afd0c7; font-size: 14px}
+.scenario b,.difference strong {display: block; font-size: 25px; line-height: 1.35; color: #035d50; letter-spacing: -.035em}
+.scenario span:last-child,.difference p {color: #345955; font-size: 13px; overflow-wrap: anywhere}
+.ledger,.methods {margin-top: 17px}
+.explain {color: var(--muted); font-size: 15px; margin: 12px 0; max-width: 94ch}
+.scroll {overflow: auto; margin: 12px 0}
+table {border-collapse: collapse; text-align: right; width: 100%; white-space: nowrap; font-size: 14px}
+th,td {padding: 9px 11px; border-bottom: 1px solid #dfebe9}
+thead th {font-size: 12px; color: var(--muted)}
+th:first-child {text-align: left; position: sticky; left: 0; background: white}
+tr.selected, tr.selected th {background: #e0f5ed; color: #065747; font-weight: 600}
+td.gap {color: #8e4800; background: #fff1dd; font-weight: 650}
+details {border-top: 1px solid var(--edge); padding: 12px 0}
+details:last-child {padding-bottom: 0}
+summary {font-weight: 600}
+details p {margin-top: 9px; color: var(--muted); max-width: 94ch}
+footer {padding: 18px 0 34px; color: var(--muted); font-size: 13px}
+.sr {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+@media (max-width: 1010px) {
+  .controls {gap: 20px}
+  .compare {grid-template-columns: 1.7fr 1fr; gap: 15px}
+  .compare>div:first-child {grid-column: 1/-1}
+  .scenario:first-child {padding-left: 0; border: 0}
+  .workspace {grid-template-columns: minmax(288px,1fr) minmax(0,1.6fr)}
+  .panel {padding: 18px}
+}
+@media (max-width: 815px) {
+  .controls {grid-template-columns: 1fr 1fr; gap: 12px 24px}
+  #reset {justify-self: end}
+  .workspace {grid-template-columns: minmax(0,1fr)}
+  .decision {display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 20px}
+  .selector {margin: 0; min-width: 0}
+  .decision .text {text-align: left}
+  #trade {margin-bottom: 0}
+  nav {gap: 14px}
+}
+@media (max-width: 590px) {
+  .wrap {width: 93%}
+  .bar {min-height: 56px}
+  .brand {font-size: 17px; gap: 6px}
+  .brand svg {width: 24px; height: 24px}
+  nav a {display: none}
+  .badge {font-size: 9px; letter-spacing: .06em; padding: 4px 6px}
+  .eyebrow {font-size: 10px; letter-spacing: .09em}
+  .intro {padding: 20px 0 16px}
+  .intro p {font-size: 15px}
+  h2 {font-size: 18px}
+  .controls {grid-template-columns: minmax(0,1fr) auto; gap: 7px 16px}
+  .controls>div:nth-child(-n+2) {grid-column: 1/-1}
+  .controls .row {font-size: 13px}
+  input[type=range] {margin: 0}
+  .controls button {font-size: 13px}
+  .controls .plain {align-self: end; margin-bottom: 1px}
+  .workspace {gap: 12px; margin: 12px 0}
+  .decision {display: flex; align-items: stretch; gap: 13px}
+  .panel {padding: 15px}
+  .metric {margin: 5px 0}
+  #plot {margin: 8px 0}
+  .legend {gap: 7px 12px}
+  .compare {grid-template-columns: 1fr}
+  .scenario,.difference {padding-left: 12px}
+  .difference {border-left: 0; border-top: 1px solid #afd0c7; padding: 10px 0 0}
+  .scenario b,.difference strong {font-size: 20px}
+  .explain,summary {font-size: 14px}
+}
+@media print {
+  .wrap {width: 100%}
+  .panel {break-inside: avoid}
+  nav a,button.text,#reset,select,.selector label {display: none}
+  .decision,.decision .eyebrow,.decision p,.decision strong,.decision span {color: #102e38 !important; background: white}
+  th,td {font-size: 10px; padding: 4px}
+}

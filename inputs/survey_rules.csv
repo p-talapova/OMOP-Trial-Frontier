@@ -1,0 +1,7 @@
+item,raw,normalized
+v1.cgm,Yes,yes
+v1.cgm,No,no
+v1.cgm,Unknown,unknown
+v2.sensor,Y,yes
+v2.sensor,N,no
+v2.sensor,U,unknown

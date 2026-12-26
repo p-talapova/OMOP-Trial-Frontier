@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="An offline experiment for trial feasibility teams. Compare site activation cost, 90-day chart review and survey mapping coverage on synthetic OMOP data.">
+  <title>OMOP Trial Frontier · Site selection lab</title>
+  <style>
+/* One self-contained report. No fonts, scripts or images are fetched. */
+:root {
+  --ink: #102e38;
+  --muted: #4b6570;
+  --teal: #007565;
+  --deep: #0c3540;
+  --edge: #d5e1df;
+  --paper: #f3f6f5;
+  --mint: #b8f4d9;
+  --peach: #ffc07a;
+}
+* {box-sizing: border-box}
+body {
+  margin: 0;
+  font: 15px/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+h1,h2,p {margin: 0}
+h1 {font: 500 clamp(36px,4.1vw,57px)/1.1 Georgia, serif; letter-spacing: -.038em; text-wrap: balance; margin: 6px 0 10px}
+h2 {font-size: 20px; line-height: 1.25; letter-spacing: -.026em}
+.wrap {width: min(1180px,92%); margin: auto}
+.row,.bar,nav,.brand,.metric,.legend,.legend span {display: flex; align-items: center}
+.row,.bar {justify-content: space-between; gap: 8px; flex-wrap: wrap}
+header {background: #092e38; color: white}
+.bar {min-height: 66px; padding: 12px 0}
+.brand {gap: 12px; font-size: 21px; font-weight: 650; letter-spacing: -.55px}
+nav {gap: 24px; font-size: 14px}
+nav a {text-decoration: none; color: #e1efee}
+nav a:hover,.text:hover {text-decoration: underline; text-underline-offset: 4px}
+.badge,.eyebrow {font-size: 11px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase}
+.badge {padding: 5px 10px; border: 1px solid #508278; color: var(--mint); border-radius: 5px}
+.intro {padding: 29px 0 24px}
+.eyebrow {color: var(--teal)}
+.intro p {max-width: 805px; font-size: 17px; color: var(--muted)}
+.panel {padding: 22px 25px; border: 1px solid var(--edge); border-radius: 15px; background: white}
+.controls {display: grid; grid-template-columns: 1.25fr .8fr 1fr auto; gap: 35px; align-items: center; padding-block: 17px}
+.controls .row,label {font-size: 14px; font-weight: 600}
+output {font-weight: 700; color: var(--teal); font-size: 17px}
+input,button,select,summary {font: inherit; cursor: pointer; accent-color: var(--teal)}
+input[type=range] {display: block; width: 100%; height: 29px; margin: 5px 0 0}
+button,select {font-size: 14px; font-weight: 600; color: var(--ink); background: white; padding: 9px 14px; border: 1px solid #c4d5d3; border-radius: 8px}
+button:disabled {opacity: .55; cursor: default}
+button.plain:hover,select:hover {border-color: var(--teal)}
+.text {padding: 5px 0; border: none; color: var(--teal); background: transparent; font-size: 13px}
+:focus-visible {outline: 3px solid #d88336; outline-offset: 3px}
+.switch {display: flex; padding: 3px; margin-top: 5px; background: #ecf2f1; border-radius: 9px}
+.switch button {flex: 1; background: transparent; padding: 6px 2px; border: none; border-radius: 7px}
+.switch button[aria-pressed=true] {background: var(--teal); color: white}
+.workspace {display: grid; grid-template-columns: minmax(320px,1fr) minmax(0,1.96fr); gap: 17px; margin: 17px 0}
+.decision {color: white; background: var(--deep); border-color: var(--deep); display: flex; flex-direction: column; padding: 26px}
+.decision .eyebrow,.decision .text {color: var(--mint)}
+.metric {gap: 15px; margin: 8px 0}
+.metric strong {font: 500 clamp(54px,6vw,79px)/1.1 Georgia,serif; letter-spacing: -.05em; overflow-wrap: anywhere}
+.metric span {white-space: pre-line; line-height: 1.3; color: #c7e5e4; font-size: 16px}
+#chosen {font-size: 20px; font-weight: 600; overflow-wrap: anywhere}
+.spend {color: #deedee; padding: 11px 0 14px; border-bottom: 1px solid #40616a}
+.spend strong {font-size: 19px; color: white}
+#trade {color: #d5ebe9; margin: 14px 0 0; font-size: 14px}
+#cheaper {margin-bottom: 10px}
+.selector {padding-top: 8px}
+#plot .highlight {paint-order: stroke; stroke: white; stroke-width: 4px; stroke-linejoin: round}
+.selector {margin-top: auto; min-width: 0}
+.selector select {display: block; margin: 7px 0 0; width: 100%; font-size: 14px; font-weight: 500; padding: 10px}
+.small {font-size: 13px; color: var(--muted); margin-top: 5px}
+.chart {display: flex; flex-direction: column; min-width: 0; padding-block: 18px}
+#plot {display: block; width: 100%; height: auto; margin: auto 0; overflow: visible}
+#plot text {font-family: inherit; fill: #48636e; font-size: 12px}
+#plot .highlight {fill: #0a4c44; font-weight: 700}
+#plot circle[data-plan] {cursor: pointer}
+#plot circle[data-plan]:hover {stroke: #dda455; stroke-width: 4}
+.legend {gap: 10px 18px; color: var(--muted); font-size: 12px; flex-wrap: wrap}
+.legend span {gap: 7px}
+.legend span::before {content: ""; display: inline-block; height: 9px; width: 9px; background: #aabdc3; border-radius: 50%}
+.legend span:nth-child(2)::before {background: var(--teal)}
+.legend span:nth-child(3)::before {background: var(--peach); outline: 2px solid #653e17}
+.legend span:nth-child(4)::before {background: white; border: 2px solid #7c508d; width: 7px; height: 7px; border-radius: 1px; transform: rotate(45deg)}
+.compare {display: grid; grid-template-columns: 1.18fr 1.65fr 1fr; align-items: center; gap: 23px; background: #e0f2ec; border-color: #c3e4d7}
+.scenarios {display: grid; grid-template-columns: 1fr 1fr}
+.scenario,.difference {padding-left: 21px; border-left: 1px solid #afd0c7; font-size: 14px}
+.scenario b,.difference strong {display: block; font-size: 25px; line-height: 1.35; color: #035d50; letter-spacing: -.035em}
+.scenario span:last-child,.difference p {color: #345955; font-size: 13px; overflow-wrap: anywhere}
+.ledger,.methods {margin-top: 17px}
+.explain {color: var(--muted); font-size: 15px; margin: 12px 0; max-width: 94ch}
+.scroll {overflow: auto; margin: 12px 0}
+table {border-collapse: collapse; text-align: right; width: 100%; white-space: nowrap; font-size: 14px}
+th,td {padding: 9px 11px; border-bottom: 1px solid #dfebe9}
+thead th {font-size: 12px; color: var(--muted)}
+th:first-child {text-align: left; position: sticky; left: 0; background: white}
+tr.selected, tr.selected th {background: #e0f5ed; color: #065747; font-weight: 600}
+td.gap {color: #8e4800; background: #fff1dd; font-weight: 650}
+details {border-top: 1px solid var(--edge); padding: 12px 0}
+details:last-child {padding-bottom: 0}
+summary {font-weight: 600}
+details p {margin-top: 9px; color: var(--muted); max-width: 94ch}
+footer {padding: 18px 0 34px; color: var(--muted); font-size: 13px}
+.sr {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+@media (max-width: 1010px) {
+  .controls {gap: 20px}
+  .compare {grid-template-columns: 1.7fr 1fr; gap: 15px}
+  .compare>div:first-child {grid-column: 1/-1}
+  .scenario:first-child {padding-left: 0; border: 0}
+  .workspace {grid-template-columns: minmax(288px,1fr) minmax(0,1.6fr)}
+  .panel {padding: 18px}
+}
+@media (max-width: 815px) {
+  .controls {grid-template-columns: 1fr 1fr; gap: 12px 24px}
+  #reset {justify-self: end}
+  .workspace {grid-template-columns: minmax(0,1fr)}
+  .decision {display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 20px}
+  .selector {margin: 0; min-width: 0}
+  .decision .text {text-align: left}
+  #trade {margin-bottom: 0}
+  nav {gap: 14px}
+}
+@media (max-width: 590px) {
+  .wrap {width: 93%}
+  .bar {min-height: 56px}
+  .brand {font-size: 17px; gap: 6px}
+  .brand svg {width: 24px; height: 24px}
+  nav a {display: none}
+  .badge {font-size: 9px; letter-spacing: .06em; padding: 4px 6px}
+  .eyebrow {font-size: 10px; letter-spacing: .09em}
+  .intro {padding: 20px 0 16px}
+  .intro p {font-size: 15px}
+  h2 {font-size: 18px}
+  .controls {grid-template-columns: minmax(0,1fr) auto; gap: 7px 16px}
+  .controls>div:nth-child(-n+2) {grid-column: 1/-1}
+  .controls .row {font-size: 13px}
+  input[type=range] {margin: 0}
+  .controls button {font-size: 13px}
+  .controls .plain {align-self: end; margin-bottom: 1px}
+  .workspace {gap: 12px; margin: 12px 0}
+  .decision {display: flex; align-items: stretch; gap: 13px}
+  .panel {padding: 15px}
+  .metric {margin: 5px 0}
+  #plot {margin: 8px 0}
+  .legend {gap: 7px 12px}
+  .compare {grid-template-columns: 1fr}
+  .scenario,.difference {padding-left: 12px}
+  .difference {border-left: 0; border-top: 1px solid #afd0c7; padding: 10px 0 0}
+  .scenario b,.difference strong {font-size: 20px}
+  .explain,summary {font-size: 14px}
+}
+@media print {
+  .wrap {width: 100%}
+  .panel {break-inside: avoid}
+  nav a,button.text,#reset,select,.selector label {display: none}
+  .decision,.decision .eyebrow,.decision p,.decision strong,.decision span {color: #102e38 !important; background: white}
+  th,td {font-size: 10px; padding: 4px}
+}
+
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true">
+        <path d="M3 28V20H12V12H21V5H31" fill="none" stroke="#95e1c1" stroke-width="2.5"/>
+        <circle cx="3" cy="20" r="3" fill="#95e1c1"/><circle cx="12" cy="12" r="3" fill="#95e1c1"/>
+        <circle cx="21" cy="5" r="4.5" fill="#ffbe77"/>
+      </svg>
+      OMOP Trial Frontier
+    </div>
+    <nav aria-label="Report"><a href="#audit">Site audit</a><a href="#methods">Methods</a><span class="badge">Synthetic data</span></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <div class="eyebrow">For trial feasibility teams and OMOP analysts</div>
+    <h1>Which sites would you open?</h1>
+    <p>Set a budget for a simulated type 1 diabetes trial. Compare how many records each site team could review in 90 days and see how a missing survey mapping can change your shortlist.</p>
+  </section>
+  <noscript>This offline experiment needs JavaScript. You can also inspect the reference CSV files in the repository.</noscript>
+  <section class="panel controls" aria-label="Scenario settings">
+    <div>
+      <div class="row"><label for="budget">Activation budget</label><output for="budget" id="budgetText"></output></div>
+      <input type="range" min="0" id="budget">
+    </div>
+    <div>
+      <div class="row"><label for="limit">Site limit</label><output for="limit" id="limitText"></output></div>
+      <input type="range" min="1" step="1" id="limit">
+    </div>
+    <div>
+      <div class="row" id="mappingLabel">Survey versions mapped</div>
+      <div class="switch" role="group" aria-labelledby="mappingLabel">
+        <button id="partial">V1 only</button><button id="harmonized">V1 + V2</button>
+      </div>
+    </div>
+    <button class="plain" id="reset">Reset</button>
+  </section>
+
+  <div class="workspace">
+    <section class="panel decision" aria-label="Selected plan">
+      <div aria-live="polite" aria-atomic="true">
+        <h2 class="eyebrow" id="status"></h2>
+        <div class="metric"><strong id="number"></strong><span id="unit">records<br>in 90 days</span></div>
+        <div id="chosen"></div>
+        <div class="row spend"><span>Activation cost</span><strong id="spent"></strong></div>
+        <p id="trade"></p>
+        <button class="text" id="cheaper">See the next cheaper plan ↓</button>
+      </div>
+      <div class="selector">
+        <label for="plan">Compare efficient plans</label>
+        <select id="plan"></select>
+        <button class="text" id="best">Return to maximum reach</button>
+      </div>
+    </section>
+    <section class="panel chart">
+      <div class="row">
+        <h2>Cost vs. reviewable records</h2>
+        <button class="text" id="export">Export plans ↓</button>
+      </div>
+      <p id="count" class="small"></p>
+      <svg id="plot" viewBox="0 0 620 260" role="img" aria-labelledby="chartTitle chartInfo"></svg>
+      <div class="legend">
+        <span>Feasible</span><span>Efficient</span><span>Selected</span><span>Volume first</span>
+      </div>
+      <p class="small" id="baseline"></p>
+    </section>
+  </div>
+  <section class="panel compare" aria-labelledby="impactTitle">
+    <div>
+      <h2 id="impactTitle">What changes with V2?</h2>
+      <p class="small">Both scenarios show maximum reach under the same budget and site limit.</p>
+    </div>
+    <div class="scenarios">
+      <div class="scenario"><span>V1 only</span><b id="before"></b><span id="beforeSites"></span></div>
+      <div class="scenario"><span>V1 + V2</span><b id="after"></b><span id="afterSites"></span></div>
+    </div>
+    <div class="difference"><strong id="effect"></strong><p id="expense"></p></div>
+  </section>
+
+  <section class="panel ledger" id="audit">
+    <div class="row"><h2>Site audit</h2><button class="text" id="exportSites">Export sites ↓</button></div>
+    <p class="small" id="cohort"></p>
+    <p class="explain">The study requires reported use of a continuous glucose monitor (CGM). Each site can review up to the smaller of its <b>Yes</b> count and its available <b>Slots</b>. A zero can reflect a missing mapping.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Site counts, scroll horizontally for all columns">
+      <table>
+        <caption class="sr">Selected sites are marked with a check. Counts reflect the active survey mappings.</caption>
+        <thead><tr><th scope="col">Site</th><th scope="col">Form</th><th scope="col">Base</th><th scope="col">Yes</th>
+          <th scope="col">No</th><th scope="col">Unmapped</th><th scope="col">Missing</th><th scope="col">Unknown</th>
+          <th scope="col">Conflict</th><th scope="col">Slots</th><th scope="col">Reviewable</th><th scope="col">Cost</th></tr></thead>
+        <tbody id="sites"></tbody>
+      </table>
+    </div>
+    <p class="small" id="quality"></p>
+  </section>
+
+  <section class="panel methods" id="methods">
+    <h2>How to read the experiment</h2>
+    <p class="explain">All people, surveys, costs and staffing levels are fictional. The numbers describe a ceiling for chart review. They cannot establish clinical eligibility or predict enrollment.</p>
+    <details><summary>Who enters the base cohort?</summary>
+      <p>At 31 December 2025, require age 18–75, one observation period spanning the last 365 days and type 1 diabetes concept 201254 on two or more distinct days in that window. The observation and diagnosis windows include the cutoff. This example uses selected fields from five OMOP CDM v5.4 tables and a deliberately narrow, unvalidated phenotype.</p>
+    </details>
+    <details><summary>What does a survey mapping change?</summary>
+      <p>Use the latest CGM response date in the last 90 days. V1 encodes an affirmative response as “Yes” for v1.cgm. V2 uses “Y” for v2.sensor. A connected-pen response cannot answer the CGM question. Only the mapping dictionary changes between scenarios. Mapping effort has no modeled cost.</p>
+      <p>A missing item, an explicit unknown, conflicting answers and an unmapped value remain separate. Any unmapped answer on the latest date takes precedence over a conflict. Earlier answers cannot override that date.</p>
+    </details>
+    <details><summary>Which plans are on the Pareto frontier?</summary>
+      <p>We test every nonempty combination. A feasible plan fits both limits and has at least one reviewable record. An efficient plan has no competitor that improves cost or reach without making the other worse. Select a point or use the menu to compare these plans. The line connects discrete choices.</p>
+      <p>For maximum reach, ties favor lower cost, then fewer sites, then the first sorted list of site IDs. The menu retains all efficient ties. The volume-first benchmark ranks sites by the number of Yes responses before applying local caps. It favors cheaper sites on ties, then site ID, and skips unaffordable sites and sites with zero reach.</p>
+    </details>
+    <details><summary>What do the CSV downloads contain?</summary>
+      <p>Export plans downloads all efficient combinations for the current settings and flags your selection. Export sites downloads the full site audit, including the four unresolved states. Both files contain aggregate data only.</p>
+    </details>
+  </section>
+</main>
+<footer class="wrap row"><span>OMOP Trial Frontier · Research demo</span><span id="seed"></span></footer>
+<script id="data" type="application/json">{"cutoff":"2025-12-31","seed":17,"people":2980,"partial":{"sites":[{"site":"A","form":"v1","cost":61000,"cap":165,"base":301,"yes":188,"no":91,"unresolved":22,"unmapped":0,"missing":8,"unknown":14,"conflict":0,"reach":165},{"site":"B","form":"v1","cost":42000,"cap":120,"base":221,"yes":117,"no":63,"unresolved":41,"unmapped":0,"missing":21,"unknown":20,"conflict":0,"reach":117},{"site":"C","form":"v1","cost":28000,"cap":78,"base":167,"yes":94,"no":58,"unresolved":15,"unmapped":0,"missing":8,"unknown":7,"conflict":0,"reach":78},{"site":"D","form":"v2","cost":33000,"cap":106,"base":228,"yes":0,"no":0,"unresolved":228,"unmapped":211,"missing":17,"unknown":0,"conflict":0,"reach":0},{"site":"E","form":"v2","cost":53000,"cap":152,"base":279,"yes":0,"no":0,"unresolved":279,"unmapped":268,"missing":11,"unknown":0,"conflict":0,"reach":0},{"site":"F","form":"v1","cost":18000,"cap":50,"base":142,"yes":60,"no":36,"unresolved":46,"unmapped":0,"missing":18,"unknown":28,"conflict":0,"reach":50},{"site":"G","form":"v2","cost":24000,"cap":85,"base":196,"yes":0,"no":0,"unresolved":196,"unmapped":189,"missing":7,"unknown":0,"conflict":0,"reach":0},{"site":"H","form":"v1","cost":39000,"cap":110,"base":278,"yes":112,"no":97,"unresolved":69,"unmapped":0,"missing":38,"unknown":31,"conflict":0,"reach":110}],"plans":[{"sites":["F"],"cost":18000,"reach":50},{"sites":["G"],"cost":24000,"reach":0},{"sites":["C"],"cost":28000,"reach":78},{"sites":["D"],"cost":33000,"reach":0},{"sites":["H"],"cost":39000,"reach":110},{"sites":["B"],"cost":42000,"reach":117},{"sites":["F","G"],"cost":42000,"reach":50},{"sites":["C","F"],"cost":46000,"reach":128},{"sites":["D","F"],"cost":51000,"reach":50},{"sites":["C","G"],"cost":52000,"reach":78},{"sites":["E"],"cost":53000,"reach":0},{"sites":["F","H"],"cost":57000,"reach":160},{"sites":["D","G"],"cost":57000,"reach":0},{"sites":["B","F"],"cost":60000,"reach":167},{"sites":["A"],"cost":61000,"reach":165},{"sites":["C","D"],"cost":61000,"reach":78},{"sites":["G","H"],"cost":63000,"reach":110},{"sites":["B","G"],"cost":66000,"reach":117},{"sites":["C","H"],"cost":67000,"reach":188},{"sites":["B","C"],"cost":70000,"reach":195},{"sites":["C","F","G"],"cost":70000,"reach":128},{"sites":["E","F"],"cost":71000,"reach":50},{"sites":["D","H"],"cost":72000,"reach":110},{"sites":["B","D"],"cost":75000,"reach":117},{"sites":["D","F","G"],"cost":75000,"reach":50},{"sites":["E","G"],"cost":77000,"reach":0},{"sites":["A","F"],"cost":79000,"reach":215},{"sites":["C","D","F"],"cost":79000,"reach":128},{"sites":["B","H"],"cost":81000,"reach":227},{"sites":["F","G","H"],"cost":81000,"reach":160},{"sites":["C","E"],"cost":81000,"reach":78},{"sites":["B","F","G"],"cost":84000,"reach":167},{"sites":["C","F","H"],"cost":85000,"reach":238},{"sites":["A","G"],"cost":85000,"reach":165},{"sites":["C","D","G"],"cost":85000,"reach":78},{"sites":["D","E"],"cost":86000,"reach":0},{"sites":["B","C","F"],"cost":88000,"reach":245},{"sites":["A","C"],"cost":89000,"reach":243},{"sites":["D","F","H"],"cost":90000,"reach":160},{"sites":["C","G","H"],"cost":91000,"reach":188},{"sites":["E","H"],"cost":92000,"reach":110},{"sites":["B","D","F"],"cost":93000,"reach":167},{"sites":["B","C","G"],"cost":94000,"reach":195},{"sites":["A","D"],"cost":94000,"reach":165},{"sites":["B","E"],"cost":95000,"reach":117},{"sites":["E","F","G"],"cost":95000,"reach":50},{"sites":["D","G","H"],"cost":96000,"reach":110},{"sites":["B","F","H"],"cost":99000,"reach":277},{"sites":["C","E","F"],"cost":99000,"reach":128},{"sites":["B","D","G"],"cost":99000,"reach":117},{"sites":["A","H"],"cost":100000,"reach":275},{"sites":["C","D","H"],"cost":100000,"reach":188},{"sites":["A","B"],"cost":103000,"reach":282},{"sites":["A","F","G"],"cost":103000,"reach":215},{"sites":["B","C","D"],"cost":103000,"reach":195},{"sites":["C","D","F","G"],"cost":103000,"reach":128},{"sites":["D","E","F"],"cost":104000,"reach":50},{"sites":["B","G","H"],"cost":105000,"reach":227},{"sites":["C","E","G"],"cost":105000,"reach":78},{"sites":["A","C","F"],"cost":107000,"reach":293},{"sites":["B","C","H"],"cost":109000,"reach":305},{"sites":["C","F","G","H"],"cost":109000,"reach":238},{"sites":["E","F","H"],"cost":110000,"reach":160},{"sites":["D","E","G"],"cost":110000,"reach":0},{"sites":["B","C","F","G"],"cost":112000,"reach":245},{"sites":["A","D","F"],"cost":112000,"reach":215},{"sites":["A","C","G"],"cost":113000,"reach":243},{"sites":["B","E","F"],"cost":113000,"reach":167},{"sites":["B","D","H"],"cost":114000,"reach":227},{"sites":["A","E"],"cost":114000,"reach":165},{"sites":["D","F","G","H"],"cost":114000,"reach":160},{"sites":["C","D","E"],"cost":114000,"reach":78},{"sites":["E","G","H"],"cost":116000,"reach":110},{"sites":["B","D","F","G"],"cost":117000,"reach":167},{"sites":["A","F","H"],"cost":118000,"reach":325},{"sites":["C","D","F","H"],"cost":118000,"reach":238},{"sites":["A","D","G"],"cost":118000,"reach":165},{"sites":["B","E","G"],"cost":119000,"reach":117},{"sites":["C","E","H"],"cost":120000,"reach":188},{"sites":["A","B","F"],"cost":121000,"reach":332},{"sites":["B","C","D","F"],"cost":121000,"reach":245},{"sites":["A","C","D"],"cost":122000,"reach":243},{"sites":["B","F","G","H"],"cost":123000,"reach":277},{"sites":["B","C","E"],"cost":123000,"reach":195},{"sites":["C","E","F","G"],"cost":123000,"reach":128},{"sites":["A","G","H"],"cost":124000,"reach":275},{"sites":["C","D","G","H"],"cost":124000,"reach":188},{"sites":["D","E","H"],"cost":125000,"reach":110},{"sites":["B","C","F","H"],"cost":127000,"reach":355},{"sites":["A","B","G"],"cost":127000,"reach":282},{"sites":["B","C","D","G"],"cost":127000,"reach":195},{"sites":["A","C","H"],"cost":128000,"reach":353},{"sites":["B","D","E"],"cost":128000,"reach":117},{"sites":["D","E","F","G"],"cost":128000,"reach":50},{"sites":["A","B","C"],"cost":131000,"reach":360},{"sites":["A","C","F","G"],"cost":131000,"reach":293},{"sites":["B","D","F","H"],"cost":132000,"reach":277},{"sites":["A","E","F"],"cost":132000,"reach":215},{"sites":["C","D","E","F"],"cost":132000,"reach":128},{"sites":["B","C","G","H"],"cost":133000,"reach":305},{"sites":["A","D","H"],"cost":133000,"reach":275},{"sites":["B","E","H"],"cost":134000,"reach":227},{"sites":["E","F","G","H"],"cost":134000,"reach":160},{"sites":["A","B","D"],"cost":136000,"reach":282},{"sites":["A","D","F","G"],"cost":136000,"reach":215},{"sites":["B","E","F","G"],"cost":137000,"reach":167},{"sites":["C","E","F","H"],"cost":138000,"reach":238},{"sites":["B","D","G","H"],"cost":138000,"reach":227},{"sites":["A","E","G"],"cost":138000,"reach":165},{"sites":["C","D","E","G"],"cost":138000,"reach":78},{"sites":["A","C","D","F"],"cost":140000,"reach":293},{"sites":["B","C","E","F"],"cost":141000,"reach":245},{"sites":["A","B","H"],"cost":142000,"reach":392},{"sites":["A","F","G","H"],"cost":142000,"reach":325},{"sites":["B","C","D","H"],"cost":142000,"reach":305},{"sites":["A","C","E"],"cost":142000,"reach":243},{"sites":["C","D","F","G","H"],"cost":142000,"reach":238},{"sites":["D","E","F","H"],"cost":143000,"reach":160},{"sites":["C","E","G","H"],"cost":144000,"reach":188},{"sites":["A","B","F","G"],"cost":145000,"reach":332},{"sites":["B","C","D","F","G"],"cost":145000,"reach":245},{"sites":["A","C","F","H"],"cost":146000,"reach":403},{"sites":["A","C","D","G"],"cost":146000,"reach":243},{"sites":["B","D","E","F"],"cost":146000,"reach":167},{"sites":["B","C","E","G"],"cost":147000,"reach":195},{"sites":["A","D","E"],"cost":147000,"reach":165},{"sites":["A","B","C","F"],"cost":149000,"reach":410},{"sites":["D","E","G","H"],"cost":149000,"reach":110},{"sites":["B","C","F","G","H"],"cost":151000,"reach":355},{"sites":["A","D","F","H"],"cost":151000,"reach":325},{"sites":["A","C","G","H"],"cost":152000,"reach":353},{"sites":["B","E","F","H"],"cost":152000,"reach":277},{"sites":["B","D","E","G"],"cost":152000,"reach":117},{"sites":["A","E","H"],"cost":153000,"reach":275},{"sites":["C","D","E","H"],"cost":153000,"reach":188},{"sites":["A","B","D","F"],"cost":154000,"reach":332},{"sites":["A","B","C","G"],"cost":155000,"reach":360},{"sites":["A","B","E"],"cost":156000,"reach":282},{"sites":["B","D","F","G","H"],"cost":156000,"reach":277},{"sites":["A","E","F","G"],"cost":156000,"reach":215},{"sites":["B","C","D","E"],"cost":156000,"reach":195},{"sites":["C","D","E","F","G"],"cost":156000,"reach":128},{"sites":["A","D","G","H"],"cost":157000,"reach":275},{"sites":["B","E","G","H"],"cost":158000,"reach":227},{"sites":["A","B","F","H"],"cost":160000,"reach":442},{"sites":["B","C","D","F","H"],"cost":160000,"reach":355},{"sites":["A","C","E","F"],"cost":160000,"reach":293},{"sites":["A","B","D","G"],"cost":160000,"reach":282},{"sites":["A","C","D","H"],"cost":161000,"reach":353},{"sites":["B","C","E","H"],"cost":162000,"reach":305},{"sites":["C","E","F","G","H"],"cost":162000,"reach":238},{"sites":["A","B","C","D"],"cost":164000,"reach":360},{"sites":["A","C","D","F","G"],"cost":164000,"reach":293},{"sites":["B","C","E","F","G"],"cost":165000,"reach":245},{"sites":["A","D","E","F"],"cost":165000,"reach":215},{"sites":["A","B","G","H"],"cost":166000,"reach":392},{"sites":["B","C","D","G","H"],"cost":166000,"reach":305},{"sites":["A","C","E","G"],"cost":166000,"reach":243},{"sites":["B","D","E","H"],"cost":167000,"reach":227},{"sites":["D","E","F","G","H"],"cost":167000,"reach":160},{"sites":["A","B","C","H"],"cost":170000,"reach":470},{"sites":["A","C","F","G","H"],"cost":170000,"reach":403},{"sites":["B","D","E","F","G"],"cost":170000,"reach":167},{"sites":["A","E","F","H"],"cost":171000,"reach":325},{"sites":["C","D","E","F","H"],"cost":171000,"reach":238},{"sites":["A","D","E","G"],"cost":171000,"reach":165},{"sites":["A","B","C","F","G"],"cost":173000,"reach":410},{"sites":["A","B","E","F"],"cost":174000,"reach":332},{"sites":["B","C","D","E","F"],"cost":174000,"reach":245},{"sites":["A","B","D","H"],"cost":175000,"reach":392},{"sites":["A","D","F","G","H"],"cost":175000,"reach":325},{"sites":["A","C","D","E"],"cost":175000,"reach":243},{"sites":["B","E","F","G","H"],"cost":176000,"reach":277},{"sites":["A","E","G","H"],"cost":177000,"reach":275},{"sites":["C","D","E","G","H"],"cost":177000,"reach":188},{"sites":["A","B","D","F","G"],"cost":178000,"reach":332},{"sites":["A","C","D","F","H"],"cost":179000,"reach":403},{"sites":["B","C","E","F","H"],"cost":180000,"reach":355},{"sites":["A","B","E","G"],"cost":180000,"reach":282},{"sites":["B","C","D","E","G"],"cost":180000,"reach":195},{"sites":["A","C","E","H"],"cost":181000,"reach":353},{"sites":["A","B","C","D","F"],"cost":182000,"reach":410},{"sites":["A","B","F","G","H"],"cost":184000,"reach":442},{"sites":["A","B","C","E"],"cost":184000,"reach":360},{"sites":["B","C","D","F","G","H"],"cost":184000,"reach":355},{"sites":["A","C","E","F","G"],"cost":184000,"reach":293},{"sites":["A","C","D","G","H"],"cost":185000,"reach":353},{"sites":["B","D","E","F","H"],"cost":185000,"reach":277},{"sites":["B","C","E","G","H"],"cost":186000,"reach":305},{"sites":["A","D","E","H"],"cost":186000,"reach":275},{"sites":["A","B","C","F","H"],"cost":188000,"reach":520},{"sites":["A","B","C","D","G"],"cost":188000,"reach":360},{"sites":["A","B","D","E"],"cost":189000,"reach":282},{"sites":["A","D","E","F","G"],"cost":189000,"reach":215},{"sites":["B","D","E","G","H"],"cost":191000,"reach":227},{"sites":["A","B","D","F","H"],"cost":193000,"reach":442},{"sites":["A","C","D","E","F"],"cost":193000,"reach":293},{"sites":["A","B","C","G","H"],"cost":194000,"reach":470},{"sites":["A","B","E","H"],"cost":195000,"reach":392},{"sites":["A","E","F","G","H"],"cost":195000,"reach":325},{"sites":["B","C","D","E","H"],"cost":195000,"reach":305},{"sites":["C","D","E","F","G","H"],"cost":195000,"reach":238},{"sites":["A","B","E","F","G"],"cost":198000,"reach":332},{"sites":["B","C","D","E","F","G"],"cost":198000,"reach":245},{"sites":["A","C","E","F","H"],"cost":199000,"reach":403},{"sites":["A","B","D","G","H"],"cost":199000,"reach":392},{"sites":["A","C","D","E","G"],"cost":199000,"reach":243},{"sites":["A","B","C","E","F"],"cost":202000,"reach":410},{"sites":["A","B","C","D","H"],"cost":203000,"reach":470},{"sites":["A","C","D","F","G","H"],"cost":203000,"reach":403},{"sites":["B","C","E","F","G","H"],"cost":204000,"reach":355},{"sites":["A","D","E","F","H"],"cost":204000,"reach":325},{"sites":["A","C","E","G","H"],"cost":205000,"reach":353},{"sites":["A","B","C","D","F","G"],"cost":206000,"reach":410},{"sites":["A","B","D","E","F"],"cost":207000,"reach":332},{"sites":["A","B","C","E","G"],"cost":208000,"reach":360},{"sites":["B","D","E","F","G","H"],"cost":209000,"reach":277},{"sites":["A","D","E","G","H"],"cost":210000,"reach":275},{"sites":["A","B","C","F","G","H"],"cost":212000,"reach":520},{"sites":["A","B","E","F","H"],"cost":213000,"reach":442},{"sites":["B","C","D","E","F","H"],"cost":213000,"reach":355},{"sites":["A","B","D","E","G"],"cost":213000,"reach":282},{"sites":["A","C","D","E","H"],"cost":214000,"reach":353},{"sites":["A","B","D","F","G","H"],"cost":217000,"reach":442},{"sites":["A","B","C","D","E"],"cost":217000,"reach":360},{"sites":["A","C","D","E","F","G"],"cost":217000,"reach":293},{"sites":["A","B","E","G","H"],"cost":219000,"reach":392},{"sites":["B","C","D","E","G","H"],"cost":219000,"reach":305},{"sites":["A","B","C","D","F","H"],"cost":221000,"reach":520},{"sites":["A","B","C","E","H"],"cost":223000,"reach":470},{"sites":["A","C","E","F","G","H"],"cost":223000,"reach":403},{"sites":["A","B","C","E","F","G"],"cost":226000,"reach":410},{"sites":["A","B","C","D","G","H"],"cost":227000,"reach":470},{"sites":["A","B","D","E","H"],"cost":228000,"reach":392},{"sites":["A","D","E","F","G","H"],"cost":228000,"reach":325},{"sites":["A","B","D","E","F","G"],"cost":231000,"reach":332},{"sites":["A","C","D","E","F","H"],"cost":232000,"reach":403},{"sites":["A","B","C","D","E","F"],"cost":235000,"reach":410},{"sites":["A","B","E","F","G","H"],"cost":237000,"reach":442},{"sites":["B","C","D","E","F","G","H"],"cost":237000,"reach":355},{"sites":["A","C","D","E","G","H"],"cost":238000,"reach":353},{"sites":["A","B","C","E","F","H"],"cost":241000,"reach":520},{"sites":["A","B","C","D","E","G"],"cost":241000,"reach":360},{"sites":["A","B","C","D","F","G","H"],"cost":245000,"reach":520},{"sites":["A","B","D","E","F","H"],"cost":246000,"reach":442},{"sites":["A","B","C","E","G","H"],"cost":247000,"reach":470},{"sites":["A","B","D","E","G","H"],"cost":252000,"reach":392},{"sites":["A","B","C","D","E","H"],"cost":256000,"reach":470},{"sites":["A","C","D","E","F","G","H"],"cost":256000,"reach":403},{"sites":["A","B","C","D","E","F","G"],"cost":259000,"reach":410},{"sites":["A","B","C","E","F","G","H"],"cost":265000,"reach":520},{"sites":["A","B","D","E","F","G","H"],"cost":270000,"reach":442},{"sites":["A","B","C","D","E","F","H"],"cost":274000,"reach":520},{"sites":["A","B","C","D","E","G","H"],"cost":280000,"reach":470},{"sites":["A","B","C","D","E","F","G","H"],"cost":298000,"reach":520}]},"harmonized":{"sites":[{"site":"A","form":"v1","cost":61000,"cap":165,"base":301,"yes":188,"no":91,"unresolved":22,"unmapped":0,"missing":8,"unknown":14,"conflict":0,"reach":165},{"site":"B","form":"v1","cost":42000,"cap":120,"base":221,"yes":117,"no":63,"unresolved":41,"unmapped":0,"missing":21,"unknown":20,"conflict":0,"reach":117},{"site":"C","form":"v1","cost":28000,"cap":78,"base":167,"yes":94,"no":58,"unresolved":15,"unmapped":0,"missing":8,"unknown":7,"conflict":0,"reach":78},{"site":"D","form":"v2","cost":33000,"cap":106,"base":228,"yes":137,"no":62,"unresolved":29,"unmapped":0,"missing":17,"unknown":12,"conflict":0,"reach":106},{"site":"E","form":"v2","cost":53000,"cap":152,"base":279,"yes":181,"no":80,"unresolved":18,"unmapped":0,"missing":11,"unknown":7,"conflict":0,"reach":152},{"site":"F","form":"v1","cost":18000,"cap":50,"base":142,"yes":60,"no":36,"unresolved":46,"unmapped":0,"missing":18,"unknown":28,"conflict":0,"reach":50},{"site":"G","form":"v2","cost":24000,"cap":85,"base":196,"yes":123,"no":55,"unresolved":18,"unmapped":0,"missing":7,"unknown":11,"conflict":0,"reach":85},{"site":"H","form":"v1","cost":39000,"cap":110,"base":278,"yes":112,"no":97,"unresolved":69,"unmapped":0,"missing":38,"unknown":31,"conflict":0,"reach":110}],"plans":[{"sites":["F"],"cost":18000,"reach":50},{"sites":["G"],"cost":24000,"reach":85},{"sites":["C"],"cost":28000,"reach":78},{"sites":["D"],"cost":33000,"reach":106},{"sites":["H"],"cost":39000,"reach":110},{"sites":["F","G"],"cost":42000,"reach":135},{"sites":["B"],"cost":42000,"reach":117},{"sites":["C","F"],"cost":46000,"reach":128},{"sites":["D","F"],"cost":51000,"reach":156},{"sites":["C","G"],"cost":52000,"reach":163},{"sites":["E"],"cost":53000,"reach":152},{"sites":["D","G"],"cost":57000,"reach":191},{"sites":["F","H"],"cost":57000,"reach":160},{"sites":["B","F"],"cost":60000,"reach":167},{"sites":["C","D"],"cost":61000,"reach":184},{"sites":["A"],"cost":61000,"reach":165},{"sites":["G","H"],"cost":63000,"reach":195},{"sites":["B","G"],"cost":66000,"reach":202},{"sites":["C","H"],"cost":67000,"reach":188},{"sites":["C","F","G"],"cost":70000,"reach":213},{"sites":["B","C"],"cost":70000,"reach":195},{"sites":["E","F"],"cost":71000,"reach":202},{"sites":["D","H"],"cost":72000,"reach":216},{"sites":["D","F","G"],"cost":75000,"reach":241},{"sites":["B","D"],"cost":75000,"reach":223},{"sites":["E","G"],"cost":77000,"reach":237},{"sites":["C","D","F"],"cost":79000,"reach":234},{"sites":["A","F"],"cost":79000,"reach":215},{"sites":["F","G","H"],"cost":81000,"reach":245},{"sites":["C","E"],"cost":81000,"reach":230},{"sites":["B","H"],"cost":81000,"reach":227},{"sites":["B","F","G"],"cost":84000,"reach":252},{"sites":["C","D","G"],"cost":85000,"reach":269},{"sites":["A","G"],"cost":85000,"reach":250},{"sites":["C","F","H"],"cost":85000,"reach":238},{"sites":["D","E"],"cost":86000,"reach":258},{"sites":["B","C","F"],"cost":88000,"reach":245},{"sites":["A","C"],"cost":89000,"reach":243},{"sites":["D","F","H"],"cost":90000,"reach":266},{"sites":["C","G","H"],"cost":91000,"reach":273},{"sites":["E","H"],"cost":92000,"reach":262},{"sites":["B","D","F"],"cost":93000,"reach":273},{"sites":["B","C","G"],"cost":94000,"reach":280},{"sites":["A","D"],"cost":94000,"reach":271},{"sites":["E","F","G"],"cost":95000,"reach":287},{"sites":["B","E"],"cost":95000,"reach":269},{"sites":["D","G","H"],"cost":96000,"reach":301},{"sites":["B","D","G"],"cost":99000,"reach":308},{"sites":["C","E","F"],"cost":99000,"reach":280},{"sites":["B","F","H"],"cost":99000,"reach":277},{"sites":["C","D","H"],"cost":100000,"reach":294},{"sites":["A","H"],"cost":100000,"reach":275},{"sites":["C","D","F","G"],"cost":103000,"reach":319},{"sites":["B","C","D"],"cost":103000,"reach":301},{"sites":["A","F","G"],"cost":103000,"reach":300},{"sites":["A","B"],"cost":103000,"reach":282},{"sites":["D","E","F"],"cost":104000,"reach":308},{"sites":["C","E","G"],"cost":105000,"reach":315},{"sites":["B","G","H"],"cost":105000,"reach":312},{"sites":["A","C","F"],"cost":107000,"reach":293},{"sites":["C","F","G","H"],"cost":109000,"reach":323},{"sites":["B","C","H"],"cost":109000,"reach":305},{"sites":["D","E","G"],"cost":110000,"reach":343},{"sites":["E","F","H"],"cost":110000,"reach":312},{"sites":["B","C","F","G"],"cost":112000,"reach":330},{"sites":["A","D","F"],"cost":112000,"reach":321},{"sites":["A","C","G"],"cost":113000,"reach":328},{"sites":["B","E","F"],"cost":113000,"reach":319},{"sites":["D","F","G","H"],"cost":114000,"reach":351},{"sites":["C","D","E"],"cost":114000,"reach":336},{"sites":["B","D","H"],"cost":114000,"reach":333},{"sites":["A","E"],"cost":114000,"reach":317},{"sites":["E","G","H"],"cost":116000,"reach":347},{"sites":["B","D","F","G"],"cost":117000,"reach":358},{"sites":["A","D","G"],"cost":118000,"reach":356},{"sites":["C","D","F","H"],"cost":118000,"reach":344},{"sites":["A","F","H"],"cost":118000,"reach":325},{"sites":["B","E","G"],"cost":119000,"reach":354},{"sites":["C","E","H"],"cost":120000,"reach":340},{"sites":["B","C","D","F"],"cost":121000,"reach":351},{"sites":["A","B","F"],"cost":121000,"reach":332},{"sites":["A","C","D"],"cost":122000,"reach":349},{"sites":["C","E","F","G"],"cost":123000,"reach":365},{"sites":["B","F","G","H"],"cost":123000,"reach":362},{"sites":["B","C","E"],"cost":123000,"reach":347},{"sites":["C","D","G","H"],"cost":124000,"reach":379},{"sites":["A","G","H"],"cost":124000,"reach":360},{"sites":["D","E","H"],"cost":125000,"reach":368},{"sites":["B","C","D","G"],"cost":127000,"reach":386},{"sites":["A","B","G"],"cost":127000,"reach":367},{"sites":["B","C","F","H"],"cost":127000,"reach":355},{"sites":["D","E","F","G"],"cost":128000,"reach":393},{"sites":["B","D","E"],"cost":128000,"reach":375},{"sites":["A","C","H"],"cost":128000,"reach":353},{"sites":["A","C","F","G"],"cost":131000,"reach":378},{"sites":["A","B","C"],"cost":131000,"reach":360},{"sites":["C","D","E","F"],"cost":132000,"reach":386},{"sites":["B","D","F","H"],"cost":132000,"reach":383},{"sites":["A","E","F"],"cost":132000,"reach":367},{"sites":["B","C","G","H"],"cost":133000,"reach":390},{"sites":["A","D","H"],"cost":133000,"reach":381},{"sites":["E","F","G","H"],"cost":134000,"reach":397},{"sites":["B","E","H"],"cost":134000,"reach":379},{"sites":["A","D","F","G"],"cost":136000,"reach":406},{"sites":["A","B","D"],"cost":136000,"reach":388},{"sites":["B","E","F","G"],"cost":137000,"reach":404},{"sites":["C","D","E","G"],"cost":138000,"reach":421},{"sites":["B","D","G","H"],"cost":138000,"reach":418},{"sites":["A","E","G"],"cost":138000,"reach":402},{"sites":["C","E","F","H"],"cost":138000,"reach":390},{"sites":["A","C","D","F"],"cost":140000,"reach":399},{"sites":["B","C","E","F"],"cost":141000,"reach":397},{"sites":["C","D","F","G","H"],"cost":142000,"reach":429},{"sites":["B","C","D","H"],"cost":142000,"reach":411},{"sites":["A","F","G","H"],"cost":142000,"reach":410},{"sites":["A","C","E"],"cost":142000,"reach":395},{"sites":["A","B","H"],"cost":142000,"reach":392},{"sites":["D","E","F","H"],"cost":143000,"reach":418},{"sites":["C","E","G","H"],"cost":144000,"reach":425},{"sites":["B","C","D","F","G"],"cost":145000,"reach":436},{"sites":["A","B","F","G"],"cost":145000,"reach":417},{"sites":["A","C","D","G"],"cost":146000,"reach":434},{"sites":["B","D","E","F"],"cost":146000,"reach":425},{"sites":["A","C","F","H"],"cost":146000,"reach":403},{"sites":["B","C","E","G"],"cost":147000,"reach":432},{"sites":["A","D","E"],"cost":147000,"reach":423},{"sites":["D","E","G","H"],"cost":149000,"reach":453},{"sites":["A","B","C","F"],"cost":149000,"reach":410},{"sites":["B","C","F","G","H"],"cost":151000,"reach":440},{"sites":["A","D","F","H"],"cost":151000,"reach":431},{"sites":["B","D","E","G"],"cost":152000,"reach":460},{"sites":["A","C","G","H"],"cost":152000,"reach":438},{"sites":["B","E","F","H"],"cost":152000,"reach":429},{"sites":["C","D","E","H"],"cost":153000,"reach":446},{"sites":["A","E","H"],"cost":153000,"reach":427},{"sites":["A","B","D","F"],"cost":154000,"reach":438},{"sites":["A","B","C","G"],"cost":155000,"reach":445},{"sites":["C","D","E","F","G"],"cost":156000,"reach":471},{"sites":["B","D","F","G","H"],"cost":156000,"reach":468},{"sites":["B","C","D","E"],"cost":156000,"reach":453},{"sites":["A","E","F","G"],"cost":156000,"reach":452},{"sites":["A","B","E"],"cost":156000,"reach":434},{"sites":["A","D","G","H"],"cost":157000,"reach":466},{"sites":["B","E","G","H"],"cost":158000,"reach":464},{"sites":["A","B","D","G"],"cost":160000,"reach":473},{"sites":["B","C","D","F","H"],"cost":160000,"reach":461},{"sites":["A","C","E","F"],"cost":160000,"reach":445},{"sites":["A","B","F","H"],"cost":160000,"reach":442},{"sites":["A","C","D","H"],"cost":161000,"reach":459},{"sites":["C","E","F","G","H"],"cost":162000,"reach":475},{"sites":["B","C","E","H"],"cost":162000,"reach":457},{"sites":["A","C","D","F","G"],"cost":164000,"reach":484},{"sites":["A","B","C","D"],"cost":164000,"reach":466},{"sites":["B","C","E","F","G"],"cost":165000,"reach":482},{"sites":["A","D","E","F"],"cost":165000,"reach":473},{"sites":["B","C","D","G","H"],"cost":166000,"reach":496},{"sites":["A","C","E","G"],"cost":166000,"reach":480},{"sites":["A","B","G","H"],"cost":166000,"reach":477},{"sites":["D","E","F","G","H"],"cost":167000,"reach":503},{"sites":["B","D","E","H"],"cost":167000,"reach":485},{"sites":["B","D","E","F","G"],"cost":170000,"reach":510},{"sites":["A","C","F","G","H"],"cost":170000,"reach":488},{"sites":["A","B","C","H"],"cost":170000,"reach":470},{"sites":["A","D","E","G"],"cost":171000,"reach":508},{"sites":["C","D","E","F","H"],"cost":171000,"reach":496},{"sites":["A","E","F","H"],"cost":171000,"reach":477},{"sites":["A","B","C","F","G"],"cost":173000,"reach":495},{"sites":["B","C","D","E","F"],"cost":174000,"reach":503},{"sites":["A","B","E","F"],"cost":174000,"reach":484},{"sites":["A","D","F","G","H"],"cost":175000,"reach":516},{"sites":["A","C","D","E"],"cost":175000,"reach":501},{"sites":["A","B","D","H"],"cost":175000,"reach":498},{"sites":["B","E","F","G","H"],"cost":176000,"reach":514},{"sites":["C","D","E","G","H"],"cost":177000,"reach":531},{"sites":["A","E","G","H"],"cost":177000,"reach":512},{"sites":["A","B","D","F","G"],"cost":178000,"reach":523},{"sites":["A","C","D","F","H"],"cost":179000,"reach":509},{"sites":["B","C","D","E","G"],"cost":180000,"reach":538},{"sites":["A","B","E","G"],"cost":180000,"reach":519},{"sites":["B","C","E","F","H"],"cost":180000,"reach":507},{"sites":["A","C","E","H"],"cost":181000,"reach":505},{"sites":["A","B","C","D","F"],"cost":182000,"reach":516},{"sites":["B","C","D","F","G","H"],"cost":184000,"reach":546},{"sites":["A","C","E","F","G"],"cost":184000,"reach":530},{"sites":["A","B","F","G","H"],"cost":184000,"reach":527},{"sites":["A","B","C","E"],"cost":184000,"reach":512},{"sites":["A","C","D","G","H"],"cost":185000,"reach":544},{"sites":["B","D","E","F","H"],"cost":185000,"reach":535},{"sites":["B","C","E","G","H"],"cost":186000,"reach":542},{"sites":["A","D","E","H"],"cost":186000,"reach":533},{"sites":["A","B","C","D","G"],"cost":188000,"reach":551},{"sites":["A","B","C","F","H"],"cost":188000,"reach":520},{"sites":["A","D","E","F","G"],"cost":189000,"reach":558},{"sites":["A","B","D","E"],"cost":189000,"reach":540},{"sites":["B","D","E","G","H"],"cost":191000,"reach":570},{"sites":["A","C","D","E","F"],"cost":193000,"reach":551},{"sites":["A","B","D","F","H"],"cost":193000,"reach":548},{"sites":["A","B","C","G","H"],"cost":194000,"reach":555},{"sites":["C","D","E","F","G","H"],"cost":195000,"reach":581},{"sites":["B","C","D","E","H"],"cost":195000,"reach":563},{"sites":["A","E","F","G","H"],"cost":195000,"reach":562},{"sites":["A","B","E","H"],"cost":195000,"reach":544},{"sites":["B","C","D","E","F","G"],"cost":198000,"reach":588},{"sites":["A","B","E","F","G"],"cost":198000,"reach":569},{"sites":["A","C","D","E","G"],"cost":199000,"reach":586},{"sites":["A","B","D","G","H"],"cost":199000,"reach":583},{"sites":["A","C","E","F","H"],"cost":199000,"reach":555},{"sites":["A","B","C","E","F"],"cost":202000,"reach":562},{"sites":["A","C","D","F","G","H"],"cost":203000,"reach":594},{"sites":["A","B","C","D","H"],"cost":203000,"reach":576},{"sites":["B","C","E","F","G","H"],"cost":204000,"reach":592},{"sites":["A","D","E","F","H"],"cost":204000,"reach":583},{"sites":["A","C","E","G","H"],"cost":205000,"reach":590},{"sites":["A","B","C","D","F","G"],"cost":206000,"reach":601},{"sites":["A","B","D","E","F"],"cost":207000,"reach":590},{"sites":["A","B","C","E","G"],"cost":208000,"reach":597},{"sites":["B","D","E","F","G","H"],"cost":209000,"reach":620},{"sites":["A","D","E","G","H"],"cost":210000,"reach":618},{"sites":["A","B","C","F","G","H"],"cost":212000,"reach":605},{"sites":["A","B","D","E","G"],"cost":213000,"reach":625},{"sites":["B","C","D","E","F","H"],"cost":213000,"reach":613},{"sites":["A","B","E","F","H"],"cost":213000,"reach":594},{"sites":["A","C","D","E","H"],"cost":214000,"reach":611},{"sites":["A","C","D","E","F","G"],"cost":217000,"reach":636},{"sites":["A","B","D","F","G","H"],"cost":217000,"reach":633},{"sites":["A","B","C","D","E"],"cost":217000,"reach":618},{"sites":["B","C","D","E","G","H"],"cost":219000,"reach":648},{"sites":["A","B","E","G","H"],"cost":219000,"reach":629},{"sites":["A","B","C","D","F","H"],"cost":221000,"reach":626},{"sites":["A","C","E","F","G","H"],"cost":223000,"reach":640},{"sites":["A","B","C","E","H"],"cost":223000,"reach":622},{"sites":["A","B","C","E","F","G"],"cost":226000,"reach":647},{"sites":["A","B","C","D","G","H"],"cost":227000,"reach":661},{"sites":["A","D","E","F","G","H"],"cost":228000,"reach":668},{"sites":["A","B","D","E","H"],"cost":228000,"reach":650},{"sites":["A","B","D","E","F","G"],"cost":231000,"reach":675},{"sites":["A","C","D","E","F","H"],"cost":232000,"reach":661},{"sites":["A","B","C","D","E","F"],"cost":235000,"reach":668},{"sites":["B","C","D","E","F","G","H"],"cost":237000,"reach":698},{"sites":["A","B","E","F","G","H"],"cost":237000,"reach":679},{"sites":["A","C","D","E","G","H"],"cost":238000,"reach":696},{"sites":["A","B","C","D","E","G"],"cost":241000,"reach":703},{"sites":["A","B","C","E","F","H"],"cost":241000,"reach":672},{"sites":["A","B","C","D","F","G","H"],"cost":245000,"reach":711},{"sites":["A","B","D","E","F","H"],"cost":246000,"reach":700},{"sites":["A","B","C","E","G","H"],"cost":247000,"reach":707},{"sites":["A","B","D","E","G","H"],"cost":252000,"reach":735},{"sites":["A","C","D","E","F","G","H"],"cost":256000,"reach":746},{"sites":["A","B","C","D","E","H"],"cost":256000,"reach":728},{"sites":["A","B","C","D","E","F","G"],"cost":259000,"reach":753},{"sites":["A","B","C","E","F","G","H"],"cost":265000,"reach":757},{"sites":["A","B","D","E","F","G","H"],"cost":270000,"reach":785},{"sites":["A","B","C","D","E","F","H"],"cost":274000,"reach":778},{"sites":["A","B","C","D","E","G","H"],"cost":280000,"reach":813},{"sites":["A","B","C","D","E","F","G","H"],"cost":298000,"reach":863}]},"budget":110000,"limit":3}</script>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const show = (id, text) => { $(id).textContent = text; };
+const data = JSON.parse($('data').textContent);
+const format = new Intl.NumberFormat('en-US');
+const fmt = n => format.format(n);
+const euros = n => '€' + fmt(n);
+const records = n => fmt(n) + (n === 1 ? ' record' : ' records');
+const total = (rows, field) => rows.reduce((n, row) => n + row[field], 0);
+const names = plan => plan.sites.join(' + ');
+const budget = () => Number($('budget').value);
+const limit = () => Number($('limit').value);
+const modes = ['partial', 'harmonized'];
+let mode, selected, current;
+
+// Python orders plans by cost, descending reach, site count and sorted site IDs.
+// The first plan at a new maximum wins exact ties. Keep every tied alternative.
+function solve(key) {
+  const feasible = [], efficient = [];
+  let best = null;
+  for (const plan of data[key].plans) {
+    if (plan.cost > budget()) break;
+    if (!plan.reach || plan.sites.length > limit()) continue;
+    feasible.push(plan);
+    if (!best || plan.reach > best.reach) best = plan;
+    if (plan.reach === best.reach && plan.cost === best.cost) efficient.push(plan);
+  }
+  return {feasible, efficient, best};
+}
+
+function volumeFirst(sites) {
+  const plan = {sites: [], cost: 0, reach: 0};
+  const ranked = [...sites].sort((a, b) => b.yes - a.yes || a.cost - b.cost ||
+    (a.site < b.site ? -1 : a.site > b.site ? 1 : 0));
+  for (const site of ranked) {
+    if (plan.sites.length === limit()) break;
+    if (!site.reach || plan.cost + site.cost > budget()) continue;
+    plan.sites.push(site.site);
+    plan.cost += site.cost;
+    plan.reach += site.reach;
+  }
+  return plan;
+}
+
+function compare(a, b) {
+  for (const [id, plan] of [['before', a], ['after', b]]) {
+    show(id, plan ? records(plan.reach) : 'No plan');
+    show(id + 'Sites', plan ? names(plan) + ' · ' + euros(plan.cost) : 'No feasible combination');
+  }
+  if (!a || !b) {
+    show('effect', b ? 'V2 enables a plan' : 'No feasible plan');
+    show('expense', b ? 'V1 alone yields no feasible plan.' : 'Neither scenario meets both limits.');
+    return;
+  }
+  const gain = b.reach - a.reach;
+  const spend = b.cost - a.cost;
+  show('effect', gain ? fmt(gain) + (gain === 1 ? ' more record' : ' more records') : 'Same reach');
+  show('expense', spend ? euros(Math.abs(spend)) + (spend > 0 ? ' more' : ' less') +
+    ' in activation costs' : 'Same activation cost');
+}
+
+function cheaperIndex(plan) {
+  if (!plan) return -1;
+  const cost = current.efficient.findLast(p => p.cost < plan.cost)?.cost;
+  return current.efficient.findIndex(p => p.cost === cost);
+}
+
+function tradeoff(plan) {
+  const {best, efficient} = current;
+  if (!plan) {
+    const start = data[mode].plans.find(p => p.reach && p.sites.length <= limit());
+    return start ? 'The first feasible plan costs ' + euros(start.cost) + '.' :
+      'No site has both a mapped Yes response and an available slot. Check the site audit.';
+  }
+  if (plan.reach < best.reach) {
+    return 'This saves ' + euros(best.cost - plan.cost) + ' and covers ' +
+      fmt(best.reach - plan.reach) + (best.reach - plan.reach === 1 ? ' fewer record' : ' fewer records') +
+      ' than the maximum.';
+  }
+  const cheaper = efficient.findLast(p => p.cost < plan.cost);
+  if (!cheaper) return 'This plan also has the lowest feasible activation cost.';
+  return 'The next cheaper efficient plan saves ' + euros(plan.cost - cheaper.cost) +
+    ' and covers ' + fmt(plan.reach - cheaper.reach) + ' fewer ' +
+    (plan.reach - cheaper.reach === 1 ? 'record.' : 'records.');
+}
+
+function drawChart(benchmark) {
+  const {feasible, efficient, best} = current;
+  const chosen = efficient[selected];
+  const narrow = $('plot').clientWidth < 460;
+  const width = narrow ? 340 : 620;
+  const left = 42, right = width - 35, bottom = 220, top = 36;
+  const maxX = Math.max(1, budget());
+  const target = (best?.reach || 0) / 4;
+  const scale = 10 ** Math.floor(Math.log10(Math.max(target, 1)));
+  const tick = [1, 2, 2.5, 5, 10].map(n => n * scale).find(n => Number.isInteger(n) && n >= target);
+  const maxY = 4 * tick;
+  const x = p => left + (right - left) * p.cost / maxX;
+  const y = p => bottom - (bottom - top) * p.reach / maxY;
+  const label = (cx, cy, txt, align = 'middle', style = '') =>
+    '<text x="' + cx + '" y="' + cy + '" text-anchor="' + align +
+    '" class="' + style + '">' + txt + '</text>';
+  const title = p => '<title>' + names(p) + ' · ' + euros(p.cost) + ' · ' + records(p.reach) + '</title>';
+  const axis = n => n >= 1000000 ? '€' + fmt(+(n / 1000000).toPrecision(3)) + 'm' :
+    n >= 1000 && n % 100 === 0 ? '€' + (n / 1000) + 'k' : euros(n);
+  $('plot').setAttribute('viewBox', '0 0 ' + width + ' 260');
+  let svg = '<title id="chartTitle">Reviewable records by activation cost</title>' +
+    '<desc id="chartInfo">' + (chosen ? names(chosen) + ' reaches ' + records(chosen.reach) +
+    ' at ' + euros(chosen.cost) + '. Select any efficient plan in the menu.' : 'No feasible plan.') + '</desc>';
+  if (!chosen) {
+    $('plot').innerHTML = svg + label(width / 2, 130, 'No feasible plan under these limits.');
+    return;
+  }
+  svg += label(left, 17, 'Records', 'start');
+  for (let i = 0; i <= 4; i++) {
+    const cy = bottom - (bottom - top) * i / 4;
+    svg += '<path d="M' + left + ' ' + cy + 'H' + right + '" stroke="#dce5e5"/>' +
+           label(left - 9, cy + 4, fmt(i * maxY / 4), 'end');
+    if (!narrow || i % 2 === 0) {
+      svg += label(left + (right - left) * i / 4, 241, axis(Math.round(maxX * i / 4)));
+    }
+  }
+  svg += label((left + right) / 2, 258, 'Activation cost');
+  // Compress overplotted background marks only. Every plan remains in the computation.
+  const pixels = new Set();
+  for (const p of feasible) {
+    const key = Math.round(x(p) / 3) + ',' + Math.round(y(p) / 3);
+    if (pixels.has(key)) continue;
+    pixels.add(key);
+    svg += '<circle cx="' + x(p) + '" cy="' + y(p) + '" r="3.5" fill="#acbfc5" opacity=".8"/>';
+  }
+  svg += '<polyline points="' + efficient.map(p => x(p) + ',' + y(p)).join(' ') +
+    '" fill="none" stroke="#007565" stroke-width="2"/>';
+  efficient.forEach((p, i) => {
+    if (i && p.cost === efficient[i-1].cost) return;
+    svg += '<circle data-plan="' + i + '" cx="' + x(p) + '" cy="' + y(p) +
+      '" r="5" stroke="white" stroke-width="1.4" fill="#007565">' + title(p) + '</circle>';
+  });
+  const bx = x(benchmark), by = y(benchmark);
+  svg += '<path d="M' + bx + ' ' + (by-8) + 'l8 8 -8 8 -8 -8Z" stroke="#7c508d" ' +
+    'stroke-width="2.5" fill="white" pointer-events="none">' + title(benchmark) + '</path>';
+  const cx = x(chosen), cy = y(chosen);
+  const same = benchmark.cost === chosen.cost && benchmark.reach === chosen.reach;
+  svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (same ? 5 : 7) +
+    '" stroke="#653e17" stroke-width="2" fill="#ffc07a" pointer-events="none">' + title(chosen) + '</circle>';
+  const atRight = cx > width * .65;
+  const tag = narrow ? fmt(chosen.reach) : fmt(chosen.reach) + ' · ' + euros(chosen.cost);
+  svg += label(cx + (atRight ? -9 : 9), cy - 13, tag, atRight ? 'end' : 'start', 'highlight');
+  $('plot').innerHTML = svg;
+}
+
+function audit(sites, plan) {
+  $('sites').replaceChildren();
+  for (const s of sites) {
+    const row = document.createElement('tr');
+    const chosen = plan?.sites.includes(s.site);
+    if (chosen) row.className = 'selected';
+    const cells = [(chosen ? '✓ ' : '') + s.site, s.form.toUpperCase(), s.base, s.yes, s.no,
+      s.unmapped, s.missing, s.unknown, s.conflict, s.cap, s.reach, euros(s.cost)];
+    cells.forEach((value, i) => {
+      const cell = document.createElement(i ? 'td' : 'th');
+      if (!i) cell.scope = 'row';
+      if (i === 5 && s.unmapped) cell.className = 'gap';
+      cell.textContent = typeof value === 'number' ? fmt(value) : value;
+      row.append(cell);
+    });
+    $('sites').append(row);
+  }
+  show('cohort', fmt(data.people) + ' synthetic people · ' + fmt(total(sites, 'base')) +
+    ' in the base cohort · ' + (mode === 'partial' ? 'V1 only' : 'V1 + V2') + ' · ✓ Selected sites');
+  show('quality', fmt(total(sites, 'unresolved')) + ' unresolved across the network · ' +
+    ['unmapped', 'missing', 'unknown', 'conflict'].map(key => fmt(total(sites, key)) + ' ' +
+    (key === 'conflict' ? 'conflicting' : key)).join(' · '));
+}
+
+function display() {
+  const {efficient, best} = current;
+  const p = efficient[selected];
+  const sites = data[mode].sites;
+  const ref = volumeFirst(sites);
+  show('status', !p ? 'No feasible plan' : p.reach === best.reach ? 'Maximum reach' : 'Selected trade-off');
+  show('number', p ? fmt(p.reach) : '—');
+  $('unit').hidden = !p;
+  show('unit', p?.reach === 1 ? 'record\nin 90 days' : 'records\nin 90 days');
+  show('chosen', p ? (p.sites.length === 1 ? 'Site ' : 'Sites ') + names(p) : 'No sites selected');
+  show('spent', p ? euros(p.cost) : '—');
+  show('trade', tradeoff(p));
+  show('baseline', p ? 'Ranking by Yes responses selects ' + names(ref) + ' for ' +
+    euros(ref.cost) + ' and covers ' + records(ref.reach) + '.' : 'No volume-first plan is available.');
+  $('plan').value = String(selected);
+  $('best').hidden = !p || p === best;
+  $('cheaper').hidden = cheaperIndex(p) < 0;
+  audit(sites, p);
+  drawChart(ref);
+}
+
+function update() {
+  const a = solve('partial'), b = solve('harmonized');
+  current = mode === 'partial' ? a : b;
+  const {feasible, efficient, best} = current;
+  selected = efficient.indexOf(best);
+  show('budgetText', euros(budget()));
+  $('budget').setAttribute('aria-valuetext', euros(budget()));
+  show('limitText', fmt(limit()));
+  for (const key of modes) $(key).setAttribute('aria-pressed', String(mode === key));
+  show('count', fmt(feasible.length) + ' feasible plans · ' + fmt(efficient.length) +
+    ' on the Pareto frontier' + (best ? ' · Select a green point or use the menu.' : ''));
+  $('plan').replaceChildren();
+  // Higher reach first. Preserve the deterministic order within objective ties.
+  for (let i = efficient.length - 1; i >= 0;) {
+    let start = i;
+    while (start && efficient[start - 1].cost === efficient[i].cost) start--;
+    for (let j = start; j <= i; j++) {
+      const p = efficient[j];
+      $('plan').add(new Option(names(p) + ' · ' + records(p.reach) + ' · ' + euros(p.cost), String(j)));
+    }
+    i = start - 1;
+  }
+  $('plan').disabled = $('export').disabled = !best;
+  if (!best) $('plan').add(new Option('No feasible plan', '-1'));
+  compare(a.best, b.best);
+  display();
+}
+
+function reset() {
+  mode = 'harmonized';
+  const sites = data.harmonized.sites;
+  $('budget').max = Math.max(data.budget, total(sites, 'cost'));
+  $('budget').step = data.budget % 1000 === 0 && sites.every(s => s.cost % 1000 === 0) ? 1000 : 1;
+  $('budget').value = data.budget;
+  $('limit').max = sites.length;
+  $('limit').value = Math.min(data.limit, sites.length);
+  update();
+}
+
+// Site IDs and response categories are validated before serialization in Python.
+function exportRows(kind) {
+  const chosen = current.efficient[selected];
+  const meta = {seed: data.seed, cutoff: data.cutoff, mappings: mode, budget_eur: budget(), max_sites: limit()};
+  if (kind === 'plans') {
+    return current.efficient.map(p => ({...meta, sites: p.sites.join('+'), cost_eur: p.cost,
+      reach: p.reach, selected: Number(p === chosen), recommended: Number(p === current.best)}));
+  }
+  return data[mode].sites.map(s => ({...meta, ...s, selected: Number(!!chosen?.sites.includes(s.site))}));
+}
+
+function download(kind) {
+  const rows = exportRows(kind);
+  if (!rows.length) return;
+  const fields = Object.keys(rows[0]);
+  const csv = [fields.join(','), ...rows.map(row => fields.map(key => row[key]).join(','))].join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = ['trial', kind, mode, budget(), limit(), data.seed].join('-') + '.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('budget').oninput = $('limit').oninput = update;
+for (const key of modes) $(key).onclick = () => { mode = key; update(); };
+$('plan').onchange = () => { selected = Number($('plan').value); display(); };
+$('plot').onclick = event => {
+  const idx = event.target.dataset.plan;
+  if (idx !== undefined) { selected = Number(idx); display(); }
+};
+$('cheaper').onclick = () => {
+  const cheaper = cheaperIndex(current.efficient[selected]);
+  if (cheaper >= 0) { selected = cheaper; display(); }
+};
+$('best').onclick = () => { selected = current.efficient.indexOf(current.best); display(); };
+$('reset').onclick = reset;
+$('export').onclick = () => download('plans');
+$('exportSites').onclick = () => download('sites');
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => drawChart(volumeFirst(data[mode].sites))).observe($('plot'));
+}
+show('seed', 'Cutoff ' + data.cutoff + ' · Seed ' + data.seed + ' · Offline');
+reset();
+
+</script>
+</body>
+</html>
